@@ -59,15 +59,6 @@ CREATE TABLE orders (
     razorpay_payment_id VARCHAR(100)
 );
 
--- If you already have an existing database created from an older version of
--- this schema, run this instead of recreating the orders table:
--- ALTER TABLE orders ADD COLUMN payment_status VARCHAR(20) DEFAULT 'Pending';
--- ALTER TABLE orders ADD COLUMN payment_method VARCHAR(30);
--- ALTER TABLE orders ADD COLUMN razorpay_order_id VARCHAR(100);
--- ALTER TABLE orders ADD COLUMN razorpay_payment_id VARCHAR(100);
--- payment_status values used by the app: 'Pending', 'Paid', 'Failed', 'COD'
--- payment_method values used by the app: 'UPI', 'Card',
---   'Cash on Delivery', 'Pay Online on Delivery'
 CREATE TABLE restaurants (
   restaurant_id INT PRIMARY KEY AUTO_INCREMENT,
   name VARCHAR(100),
