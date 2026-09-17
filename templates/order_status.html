@@ -1,0 +1,57 @@
+<h2>Order Confirmed 🎉</h2>
+
+<p>
+Order ID:
+<strong>#{{ order[0] }}</strong>
+</p>
+
+<p>
+Total:
+₹{{ order[1] }}
+</p>
+
+<p>
+Status:
+{{ order[2] }}
+</p>
+
+<p>
+Payment:
+{% if order[5] == 'Paid' %}
+<span style="color:green; font-weight:bold;">✅ Paid{% if order[6] %} ({{ order[6] }}){% endif %}</span>
+{% elif order[5] == 'COD' %}
+<span style="color:#0077cc; font-weight:bold;">🚚 {{ order[6] }}</span>
+{% elif order[5] == 'Failed' %}
+<span style="color:red; font-weight:bold;">❌ Failed</span>
+{% else %}
+<span style="color:orange; font-weight:bold;">⏳ Pending</span>
+{% endif %}
+</p>
+
+{% if order[3] %}
+
+<h3>Your Delivery OTP</h3>
+
+<h1 style="color:red;">
+    {{ order[4] }}
+</h1>
+
+<p>
+Share OTP with delivery partner.
+</p>
+
+{% else %}
+
+<h3>
+Waiting For Delivery Partner 🚴
+</h3>
+
+{% endif %}
+
+{% if order[5] != 'Paid' and order[5] != 'COD' %}
+<a href="/payment">
+    <button>
+        Proceed To Payment
+    </button>
+</a>
+{% endif %}

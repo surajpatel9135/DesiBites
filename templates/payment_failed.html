@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Payment Failed</title>
+<style>
+body{
+    font-family:Arial,sans-serif;
+    background:#f4f4f4;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+}
+
+.box{
+    background:white;
+    padding:40px;
+    border-radius:15px;
+    width:400px;
+    text-align:center;
+    box-shadow:0 10px 25px rgba(0,0,0,0.1);
+}
+
+h2{
+    color:#d32f2f;
+    margin-bottom:15px;
+}
+
+p{
+    color:#555;
+    margin-bottom:25px;
+}
+
+a button{
+    width:100%;
+    padding:14px;
+    border:none;
+    background:#ff6b00;
+    color:white;
+    font-size:16px;
+    border-radius:10px;
+    cursor:pointer;
+}
+
+a button:hover{
+    background:#e55d00;
+}
+</style>
+</head>
+<body>
+
+<div class="box">
+    <h2>❌ Payment Verification Failed</h2>
+    <p>We couldn't verify your payment for Order #{{ order_id }}. No amount has been captured. Please try again.</p>
+    <a href="{{ url_for('payment', type=payment_type|default('order')) }}">
+        <button>Retry Payment</button>
+    </a>
+</div>
+
+</body>
+</html>

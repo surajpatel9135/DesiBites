@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Payment Page</title>
+
+<style>
+body{
+    font-family:Arial,sans-serif;
+    background:#f4f4f4;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+    margin:0;
+    padding:20px 0;
+}
+
+.payment-box{
+    background:white;
+    padding:40px;
+    border-radius:15px;
+    width:400px;
+    box-shadow:0 10px 25px rgba(0,0,0,0.1);
+}
+
+h2{
+    text-align:center;
+    margin-bottom:20px;
+}
+
+h3{
+    text-align:center;
+    margin-bottom:15px;
+    font-size:16px;
+    color:#333;
+}
+
+.total{
+    font-size:24px;
+    text-align:center;
+    margin-bottom:10px;
+    color:#ff6b00;
+}
+
+.sub-badge{
+    text-align:center;
+    font-size:12.5px;
+    color:#888;
+    margin-bottom:15px;
+}
+
+.test-note{
+    background:#fff8e1;
+    border:1px solid #ffe0a3;
+    border-radius:8px;
+    padding:10px;
+    font-size:12.5px;
+    color:#7a5c00;
+    margin-bottom:20px;
+    line-height:1.5;
+}
+
+/* ---- PAYMENT METHOD CARDS ---- */
+
+.method-options{
+    display:flex;
+    gap:10px;
+    margin-bottom:20px;
+}
+
+.method-card{
+    flex:1;
+    border:2px solid #eee;
+    border-radius:10px;
+    padding:14px 6px;
+    text-align:center;
+    cursor:pointer;
+    font-size:13px;
+    font-weight:bold;
+    color:#555;
+    transition:border-color .15s, background .15s;
+}
+
+.method-card .icon{
+    display:block;
+    font-size:24px;
+    margin-bottom:6px;
+}
+
+.method-card:hover{
+    border-color:#ffcfa3;
+}
+
+.method-card.selected{
+    border-color:#ff6b00;
+    background:#fff5eb;
+    color:#ff6b00;
+}
+
+/* ---- COD SUB-CHOICE ---- */
+
+.cod-choice{
+    display:none;
+    border:1px solid #eee;
+    border-radius:10px;
+    padding:14px;
+    margin-bottom:15px;
+    background:#fafafa;
+}
+
+.cod-choice p{
+    margin:0 0 10px;
+    font-size:14px;
+    font-weight:bold;
+    color:#444;
+}
+
+.cod-choice label{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:14px;
+    color:#333;
+    padding:8px 0;
+    cursor:pointer;
+}
+
+.cod-choice input[type="radio"]{
+    width:auto;
+    margin:0;
+}
+
+button{
+    width:100%;
+    padding:14px;
+    border:none;
+    background:#ff6b00;
+    color:white;
+    font-size:18px;
+    border-radius:10px;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#e55d00;
+}
+
+button:disabled{
+    background:#ccc;
+    cursor:not-allowed;
+}
+
+.pay-section{
+    display:none;
+}
+
+#statusMsg{
+    text-align:center;
+    margin-top:15px;
+    font-size:14px;
+    color:#555;
+}
+</style>
+</head>
+<body>
+
+<div class="payment-box">
+
+<h2>Payment</h2>
+
+<div class="total">
+    Total Amount: ₹{{ total }}
+</div>
+
+{% if payment_type == 'subscription' %}
+<div class="sub-badge">
+    📅 Subscription payment · prepaid via UPI / Card only
+</div>
+{% endif %}
+
+<div class="test-note">
+    🔒 This is Razorpay <b>Test Mode</b> - no real money is charged.<br>
+    Test card: 4111 1111 1111 1111 · any future expiry · any CVV.<br>
+    Test UPI: success@razorpay
+</div>
+
+<h3>Select Payment Method</h3>
+
+<div class="method-options">
+
+    <div class="method-card" data-method="upi" onclick="selectMethod('upi')">
+        <span class="icon">📱</span>UPI
+    </div>
+
+    <div class="method-card" data-method="card" onclick="selectMethod('card')">
+        <span class="icon">💳</span>Card
+    </div>
+
+    {% if allow_cod %}
+    <div class="method-card" data-method="cod" onclick="selectMethod('cod')">
+        <span class="icon">💵</span>Cash on Delivery
+    </div>
+    {% endif %}
+
+</div>
+
+<!-- UPI / CARD -> RAZORPAY -->
+<div class="pay-section" id="onlinePaySection">
+    <button id="payBtn" onclick="startPayment()">Pay ₹{{ total }}</button>
+</div>
+
+<!-- CASH ON DELIVERY -> CHOOSE CASH OR PAY-ONLINE-AT-DELIVERY -->
+{% if allow_cod %}
+<div class="pay-section" id="codSection">
+
+    <div class="cod-choice" id="codChoiceBox" style="display:block;">
+        <p>How do you want to pay on delivery?</p>
+
+        <label>
+            <input type="radio" name="codChoice" value="cash" checked>
+            Cash on Delivery
+        </label>
+
+        <label>
+            <input type="radio" name="codChoice" value="online_at_delivery">
+            Pay Online on Delivery
+        </label>
+    </div>
+
+    <form method="POST" action="{{ url_for('confirm_cod_order') }}" id="codForm">
+        <input type="hidden" name="order_id" value="{{ order_id }}">
+        <input type="hidden" name="cod_choice" id="codChoiceInput" value="cash">
+        <button type="submit" onclick="return syncCodChoice()">Place Order</button>
+    </form>
+
+</div>
+{% endif %}
+
+<div id="statusMsg"></div>
+
+</div>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+<script>
+
+let selectedMethod = null;
+
+function selectMethod(method){
+
+    selectedMethod = method;
+
+    // highlight the chosen card
+    document.querySelectorAll(".method-card").forEach(function(card){
+        card.classList.toggle("selected", card.dataset.method === method);
+    });
+
+    let onlineSection = document.getElementById("onlinePaySection");
+    let codSection = document.getElementById("codSection");
+
+    if(method === "upi" || method === "card"){
+        onlineSection.style.display = "block";
+        if(codSection){ codSection.style.display = "none"; }
+    } else if(method === "cod"){
+        onlineSection.style.display = "none";
+        if(codSection){ codSection.style.display = "block"; }
+    }
+
+    document.getElementById("statusMsg").textContent = "";
+}
+
+function syncCodChoice(){
+    let choice = document.querySelector('input[name="codChoice"]:checked').value;
+    document.getElementById("codChoiceInput").value = choice;
+    return true;
+}
+
+function startPayment(){
+
+    if(selectedMethod !== "upi" && selectedMethod !== "card"){
+        document.getElementById("statusMsg").textContent = "Please select UPI or Card first.";
+        return;
+    }
+
+    let payBtn = document.getElementById("payBtn");
+    let statusMsg = document.getElementById("statusMsg");
+
+    payBtn.disabled = true;
+    payBtn.textContent = "Opening secure checkout...";
+
+    let options = {
+        "key": "{{ razorpay_key_id }}",
+        "amount": {{ (total|float * 100)|int }},
+        "currency": "INR",
+        "name": "DesiBites",
+        "description": "{{ 'Subscription' if payment_type == 'subscription' else 'Order #' + order_id|string }}",
+        "order_id": "{{ razorpay_order_id }}",
+
+        // Narrow Razorpay's own checkout screen down to the method the user
+        // already picked on this page, so they don't see the choice twice.
+        "method": {
+            "upi": selectedMethod === "upi",
+            "card": selectedMethod === "card",
+            "netbanking": false,
+            "wallet": false,
+            "emi": false,
+            "paylater": false
+        },
+
+        "prefill": {
+            "name": "{{ user_name }}"
+        },
+        "theme": {
+            "color": "#ff6b00"
+        },
+
+        "handler": function(response){
+
+            // Payment succeeded on Razorpay's side - now verify the signature on our server
+            statusMsg.textContent = "Verifying payment...";
+
+            let form = document.createElement("form");
+            form.method = "POST";
+            form.action = "{{ url_for('verify_razorpay_payment') }}";
+
+            let fields = {
+                "payment_type": "{{ payment_type }}",
+                "method": selectedMethod === "upi" ? "UPI" : "Card",
+                "order_id": "{{ order_id }}",
+                "razorpay_order_id": response.razorpay_order_id,
+                "razorpay_payment_id": response.razorpay_payment_id,
+                "razorpay_signature": response.razorpay_signature
+            };
+
+            for(let key in fields){
+                let input = document.createElement("input");
+                input.type = "hidden";
+                input.name = key;
+                input.value = fields[key];
+                form.appendChild(input);
+            }
+
+            document.body.appendChild(form);
+            form.submit();
+        },
+
+        "modal": {
+            "ondismiss": function(){
+                payBtn.disabled = false;
+                payBtn.textContent = "Pay ₹{{ total }}";
+                statusMsg.textContent = "Payment window closed.";
+            }
+        }
+    };
+
+    let rzp = new Razorpay(options);
+
+    rzp.on('payment.failed', function(response){
+        statusMsg.textContent = "Payment failed: " + response.error.description;
+        payBtn.disabled = false;
+        payBtn.textContent = "Pay ₹{{ total }}";
+    });
+
+    rzp.open();
+}
+
+</script>
+
+</body>
+</html>
